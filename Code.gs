@@ -16,7 +16,9 @@ function toMin(h) { return +h.slice(0,2)*60 + +h.slice(3); }
 function cruza(a,b,c,d) { return a<d && c<b; }
 
 function aba() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const id = PropertiesService.getScriptProperties().getProperty("PLANILHA_ID");
+  const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error("Planilha não configurada. Defina PLANILHA_ID nas propriedades do script.");
   let s = ss.getSheetByName("Agenda");
   if (!s) {
     s = ss.insertSheet("Agenda");
@@ -24,6 +26,13 @@ function aba() {
     s.appendRow(COLS);
   }
   return s;
+}
+function configurarPlanilha() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error("Abra este projeto pelo menu Extensões > Apps Script da planilha.");
+  PropertiesService.getScriptProperties().setProperty("PLANILHA_ID", ss.getId());
+  aba();
+  return ss.getUrl();
 }
 function todos() {
   return aba().getDataRange().getDisplayValues().slice(1)

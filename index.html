@@ -81,7 +81,7 @@ const CFG = {
   nome: "Willy Cortes",
   endereco: "Barbeiro Willy · (81) 98585-6953",
   whatsapp: "5581985856953",
-  apiUrl: "https://script.google.com/macros/s/AKfycbzAG4PP5nBU3jSlBnj8qW3NF1_Kj0qyMIkhI-E-8j5nZUeE34AjTRRpn0ZrkLijLNgXxg/exec",              // URL do Apps Script. Vazio = modo demonstração
+  apiUrl: "https://script.google.com/macros/s/AKfycbywHH7mfwE3SRuPuYLdYxoqjwXXaFRUshw6iE5yrRi4_k5_6QLREsvVzXz8CaU1cX_dxw/exec",              // URL do Apps Script. Vazio = modo demonstração
   servicos: [
     {id:"corte", nome:"Corte", min:30, preco:10},
     {id:"barba", nome:"Barba", min:30, preco:6},
@@ -169,7 +169,12 @@ function desenhar(){
 async function carregar(){
   const n=++pedido; carregando=true; ocupados=[]; desenhar();
   try{ const r=await api("ocupados",{data:sel.data}); if(n!==pedido) return; ocupados=r.itens; carregando=false; desenhar(); }
-  catch(e){ if(n===pedido) $("horas").textContent="Não foi possível carregar os horários. Toque no dia para tentar de novo."; }
+  catch(e){
+    if(n===pedido){
+      carregando=false;
+      $("horas").replaceChildren(el("p",{className:"mut",textContent:"Não foi possível carregar os horários: "+e.message}));
+    }
+  }
 }
 $("form").onsubmit = async e => {
   e.preventDefault(); $("erro").textContent="";

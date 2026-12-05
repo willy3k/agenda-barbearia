@@ -9,11 +9,12 @@ Sem configurar nada, o `index.html` abre em modo demonstração: os dados ficam 
 ## Colocar em uso real
 1. Crie uma planilha no Google Planilhas e abra **Extensões > Apps Script**.
 2. Apague o conteúdo e cole o `Code.gs`.
-3. Em **Configurações do projeto > Propriedades do script**, crie a propriedade `SENHA` com uma senha longa.
-4. Clique em **Implantar > Nova implantação > App da Web**. Executar como: **você**. Quem pode acessar: **qualquer pessoa**.
-5. Copie a URL terminada em `/exec` e cole em `apiUrl`, no topo do script do `index.html`.
-6. Publique o `index.html` em uma hospedagem estática (Netlify, Vercel, GitHub Pages).
-7. Faça um agendamento de teste e confira na planilha e no painel.
+3. No editor do Apps Script, selecione a função `configurarPlanilha` e clique em **Executar**. Autorize o acesso. Isso salva o ID da planilha e cria a aba `Agenda`. O projeto precisa ter sido aberto por **Extensões > Apps Script** nessa planilha. Se for um projeto independente, crie a propriedade `PLANILHA_ID` em **Configurações do projeto > Propriedades do script**, usando o ID da planilha (o trecho entre `/d/` e `/edit` na URL).
+4. Em **Configurações do projeto > Propriedades do script**, crie `SENHA` com uma senha longa.
+5. Clique em **Implantar > Nova implantação > App da Web**. Executar como: **você**. Quem pode acessar: **qualquer pessoa**. Se já existe implantação, edite-a e escolha **Nova versão**.
+6. Copie a URL terminada em `/exec` e cole em `apiUrl`, no topo do script do `index.html`.
+7. Publique o `index.html` em uma hospedagem estática (Netlify, Vercel, GitHub Pages).
+8. Faça um agendamento de teste e confira na planilha e no painel.
 
 ## Personalizar para cada cliente
 Edite o bloco `CFG` no `index.html`: nome, endereço, WhatsApp, serviços, preços, barbeiros e horários.
