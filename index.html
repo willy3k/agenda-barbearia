@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Willy Cortes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Instrument+Sans:wght@400;500;700&display=swap">
+<style>
+/* coluna única de agendamento; painel em lista por horário */
+:root{--bg:#eef0ec;--card:#fff;--fg:#14211d;--mut:#566761;--line:#cfd6d1;--acc:#17594a;--on:#fff;--brass:#a9792b;--red:#a8322d;--blue:#244a8f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1715;--card:#18231f;--fg:#e8eee9;--mut:#9fb0a9;--line:#2e3e38;--acc:#63c2a6;--on:#0d1a16;--brass:#d6a857;--red:#ef7b73;--blue:#7fa2e8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1715;--card:#18231f;--fg:#e8eee9;--mut:#9fb0a9;--line:#2e3e38;--acc:#63c2a6;--on:#0d1a16;--brass:#d6a857;--red:#ef7b73;--blue:#7fa2e8;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+.wrap{max-width:680px;margin:auto;padding-block:20px 48px;padding-left:16px;padding-right:16px}
+.pole{height:8px;background:repeating-linear-gradient(135deg,var(--red) 0 10px,var(--card) 10px 20px,var(--blue) 20px 30px,var(--card) 30px 40px)}
+h1,h2{font-family:"Big Shoulders Display",Impact,sans-serif;margin:0;line-height:1.05;text-transform:uppercase}
+h1{font-size:2.7rem}h2{font-size:1.45rem;margin:28px 0 10px}
+p{margin:6px 0}.mut{color:var(--mut);font-size:.9rem}
+nav{display:flex;gap:8px;margin-top:16px;border-bottom:1px solid var(--line)}
+nav button{border:0;border-bottom:3px solid transparent;background:none;border-radius:0}
+nav button[aria-selected=true]{border-bottom-color:var(--brass);font-weight:700}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.list{display:grid;gap:8px}
+.opt{display:flex;justify-content:space-between;gap:12px;text-align:left}
+.opt b{display:block}.price{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--brass);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;font-variant-numeric:tabular-nums}
+.days{display:flex;gap:8px;overflow-x:auto;padding:3px}.days button{flex:0 0 66px;text-align:center}
+button[aria-pressed=true],.main{background:var(--acc);color:var(--on);border-color:var(--acc)}
+button[aria-pressed=true] .price,button[aria-pressed=true] .mut{color:var(--on)}
+.main{font-weight:700;width:100%;padding:14px}
+label{display:block;font-weight:500;margin-top:10px}
+input{width:100%;padding:11px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:16px 0;overflow-wrap:anywhere}
+.err{color:var(--red);font-weight:500;min-height:1.5em}
+.item{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.item time{font:800 1.5rem "Big Shoulders Display",Impact,sans-serif}
+.item .row{margin-top:8px}.item button{padding:6px 10px;font-size:.88rem}
+.off{opacity:.55}.danger{color:var(--red)}a{color:var(--acc)}
+</style>
+<div class="pole" aria-hidden="true"></div>
+<main class="wrap">
+<h1 id="nome"></h1>
+<p class="mut" id="sub"></p>
+<nav role="tablist"><button id="tabC" role="tab">Agendar</button><button id="tabP" role="tab">Painel do barbeiro</button></nav>
+
+<section id="cliente">
+<h2>1. Serviço</h2><div class="list" id="servicos"></div>
+<p class="mut">Seg a sex: 18h às 22h · Sáb e dom: 8h às 18h</p>
+<h2>2. Dia</h2><div class="days" id="dias"></div>
+<h2>3. Horário</h2><div class="grid" id="horas"></div>
+<h2>4. Seus dados</h2>
+<form id="form" novalidate>
+<label for="cNome">Nome</label><input id="cNome" autocomplete="name" maxlength="60">
+<label for="cTel">WhatsApp com DDD</label><input id="cTel" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="(81) 90000-0000">
+<div class="box" id="resumo"></div>
+<button class="main" id="enviar">Confirmar agendamento</button>
+<p class="err" id="erro" role="alert"></p>
+</form>
+<div class="box" id="ok" hidden></div>
+</section>
+
+<section id="painel" hidden>
+<form id="login" hidden><label for="senha">Senha do painel</label><input id="senha" type="password"><p></p><button class="main">Entrar</button></form>
+<div id="agenda">
+<label for="pData">Dia</label><input id="pData" type="date">
+<div class="box" id="totais"></div>
+<div id="lista"></div>
+<p><button id="atualizar">Atualizar agenda</button></p>
+</div>
+<p class="err" id="erroP" role="alert"></p>
+</section>
+</main>
+<script>
+// ===== PERSONALIZE AQUI (e repita serviços, barbeiros e horários no Code.gs) =====
+const CFG = {
+  nome: "Willy Cortes",
+  endereco: "Barbeiro Willy · (81) 98585-6953",
+  whatsapp: "5581985856953",
+  apiUrl: "https://script.google.com/macros/s/AKfycbzAG4PP5nBU3jSlBnj8qW3NF1_Kj0qyMIkhI-E-8j5nZUeE34AjTRRpn0ZrkLijLNgXxg/exec",              // URL do Apps Script. Vazio = modo demonstração
+  servicos: [
+    {id:"corte", nome:"Corte", min:30, preco:10},
+    {id:"barba", nome:"Barba", min:30, preco:6},
+    {id:"combo", nome:"Cabelo e barba", min:60, preco:15}
+  ],
+  barbeiros: ["Willy"],
+  semana:["18:00","22:00"],      // segunda a sexta
+  fimDeSemana:["08:00","18:00"], // sábado e domingo
+  diasFechados:[],               // 0 = domingo
+  diasAdiante:14
+};
+// ================================================================================
+const $ = id => document.getElementById(id);
+const demo = !CFG.apiUrl;
+const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const toMin = h => +h.slice(0,2)*60 + +h.slice(3);
+const toHora = m => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const dataBR = s => s.split("-").reverse().join("/");
+const cruza = (a,b,c,d) => a<d && c<b;
+function el(tag, props={}, ...kids){ const e=Object.assign(document.createElement(tag),props); e.append(...kids); return e; }
+
+// ---- armazenamento: demonstração (navegador) ou Google Planilhas ----
+let mem = [];
+const ler = () => { try{ return JSON.parse(localStorage.getItem("agenda-willy"))||mem }catch{ return mem } };
+const gravar = l => { mem=l; try{ localStorage.setItem("agenda-willy",JSON.stringify(l)) }catch{} };
+async function api(acao, dados={}){
+  if(!demo){
+    const r = await fetch(CFG.apiUrl,{method:"POST",body:JSON.stringify({acao,...dados})});
+    const j = await r.json(); if(j.erro) throw new Error(j.erro); return j;
+  }
+  const l = ler();
+  if(acao==="ocupados") return {itens:l.filter(x=>x.data===dados.data && x.status!=="cancelado")};
+  if(acao==="listar") return {itens:l.filter(x=>x.data===dados.data)};
+  if(acao==="status"){ l.find(x=>x.id===dados.id).status=dados.status; gravar(l); return {}; }
+  const s = CFG.servicos.find(x=>x.id===dados.servico), ini=toMin(dados.hora);
+  const livre = (dados.barbeiro?[dados.barbeiro]:CFG.barbeiros).find(b=>!l.some(x=>x.data===dados.data && x.barbeiro===b && x.status!=="cancelado" && cruza(ini,ini+s.min,toMin(x.hora),toMin(x.hora)+x.min)));
+  if(!livre) throw new Error("Esse horário acabou de ser ocupado. Escolha outro.");
+  const item={...dados,barbeiro:livre,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),min:s.min,preco:s.preco,status:"marcado"};
+  gravar([...l,item]); return {item};
+}
+
+// ---- tela do cliente ----
+const sel = {servico:"corte", barbeiro:"Willy", data:"", hora:""};
+let ocupados = [], pedido = 0, carregando = false;
+const servico = () => CFG.servicos.find(s=>s.id===sel.servico);
+
+const expediente = data => [0,6].includes(new Date(data+"T12:00").getDay()) ? CFG.fimDeSemana : CFG.semana;
+function horariosLivres(){
+  const [abre,fecha]=expediente(sel.data);
+  const dur=servico().min, agora=new Date(), out=[];
+  for(let t=toMin(abre); t+dur<=toMin(fecha); t+=30){
+    if(sel.data===iso(agora) && t<=agora.getHours()*60+agora.getMinutes()) continue;
+    const bs = sel.barbeiro?[sel.barbeiro]:CFG.barbeiros;
+    const livre = bs.some(b=>!ocupados.some(x=>x.barbeiro===b && cruza(t,t+dur,toMin(x.hora),toMin(x.hora)+Number(x.min))));
+    out.push({hora:toHora(t),livre});
+  }
+  return out;
+}
+function opcao(ativo, aoClicar, ...kids){
+  const b=el("button",{type:"button",onclick:aoClicar},...kids); b.setAttribute("aria-pressed",ativo); return b;
+}
+function desenhar(){
+  $("servicos").replaceChildren(...CFG.servicos.map(s=>{
+    const b=opcao(s.id===sel.servico,()=>{sel.servico=s.id;sel.hora="";desenhar()},
+      el("span",{},el("b",{textContent:s.nome}),el("span",{className:"mut",textContent:s.min+" min"})),
+      el("span",{className:"price",textContent:brl(s.preco)}));
+    b.className="opt"; return b;}));
+  const dias=[];
+  for(let i=0;i<CFG.diasAdiante;i++){
+    const d=new Date(); d.setDate(d.getDate()+i);
+    if(CFG.diasFechados.includes(d.getDay())) continue;
+    const v=iso(d);
+    dias.push(opcao(v===sel.data,()=>{sel.data=v;sel.hora="";carregar()},
+      el("div",{className:"mut",textContent:d.toLocaleDateString("pt-BR",{weekday:"short"}).replace(".","")}),
+      el("b",{textContent:v.slice(8)+"/"+v.slice(5,7)})));
+  }
+  const x=$("dias").scrollLeft; $("dias").replaceChildren(...dias); $("dias").scrollLeft=x;
+  const hs=horariosLivres();
+  if(carregando) $("horas").replaceChildren(el("p",{className:"mut",textContent:"Carregando..."}));
+  else if(!hs.some(h=>h.livre)) $("horas").replaceChildren(el("p",{className:"mut",textContent:"Sem horários neste dia."}));
+  else $("horas").replaceChildren(...hs.map(h=>{const b=opcao(h.hora===sel.hora,()=>{sel.hora=h.hora;desenhar()},h.hora);b.disabled=!h.livre;return b}));
+  $("resumo").textContent = sel.hora ? `${servico().nome} · ${dataBR(sel.data)} às ${sel.hora} · ${sel.barbeiro} · ${brl(servico().preco)}` : "Escolha um horário para ver o resumo.";
+}
+async function carregar(){
+  const n=++pedido; carregando=true; ocupados=[]; desenhar();
+  try{ const r=await api("ocupados",{data:sel.data}); if(n!==pedido) return; ocupados=r.itens; carregando=false; desenhar(); }
+  catch(e){ if(n===pedido) $("horas").textContent="Não foi possível carregar os horários. Toque no dia para tentar de novo."; }
+}
+$("form").onsubmit = async e => {
+  e.preventDefault(); $("erro").textContent="";
+  const nome=$("cNome").value.trim(), tel=$("cTel").value.replace(/\D/g,"");
+  if(!sel.hora) return $("erro").textContent="Escolha um horário.";
+  if(nome.length<2) return $("erro").textContent="Digite seu nome.";
+  if(tel.length<10||tel.length>11) return $("erro").textContent="Digite o WhatsApp com DDD.";
+  $("enviar").disabled=true;
+  try{
+    const {item}=await api("agendar",{...sel,nome,tel});
+    const texto=`Olá! Agendei ${servico().nome} em ${dataBR(item.data)} às ${item.hora} com ${item.barbeiro}. Nome: ${nome}.`;
+    const novo=el("button",{type:"button",textContent:"Fazer outro agendamento",onclick:()=>{$("ok").hidden=true;$("form").hidden=false}});
+    $("ok").replaceChildren(el("h2",{textContent:"Horário marcado"}),el("p",{textContent:`${dataBR(item.data)} às ${item.hora} com ${item.barbeiro}`}));
+    if(CFG.whatsapp) $("ok").append(el("p",{},el("a",{href:`https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(texto)}`,target:"_blank",rel:"noopener",textContent:"Avisar a barbearia no WhatsApp"})));
+    $("ok").append(novo); $("ok").hidden=false; $("form").hidden=true; sel.hora=""; $("form").reset(); $("ok").scrollIntoView({block:"center"});
+  }catch(err){ $("erro").textContent=err.message; sel.hora=""; }
+  $("enviar").disabled=false; carregar();
+};
+
+// ---- painel ----
+let senha="";
+async function painel(){
+  $("erroP").textContent="";
+  const precisa = !demo && !senha; $("login").hidden=!precisa; $("agenda").hidden=precisa; if(precisa) return;
+  const data=$("pData").value;
+  try{
+    const {itens}=await api("listar",{data,senha});
+    if(data!==$("pData").value) return;
+    itens.sort((a,b)=>a.hora.localeCompare(b.hora));
+    const ativos=itens.filter(x=>x.status!=="cancelado");
+    const soma=l=>brl(l.reduce((s,x)=>s+Number(x.preco),0));
+    $("totais").textContent=`${ativos.length} atendimento(s) · previsto ${soma(ativos)} · concluído ${soma(itens.filter(x=>x.status==="concluido"))}`;
+    $("lista").replaceChildren(...(itens.length?itens.map(linha):[el("p",{className:"mut",textContent:"Nenhum agendamento neste dia. Os horários marcados aparecem aqui."})]));
+  }catch(e){ $("erroP").textContent=e.message; if(/senha/i.test(e.message)){senha="";$("login").hidden=false;$("agenda").hidden=true} }
+}
+function linha(x){
+  const s=CFG.servicos.find(s=>s.id===x.servico);
+  const info=el("div",{},el("b",{textContent:x.nome}),el("div",{textContent:`${s?s.nome:x.servico} · ${x.barbeiro} · ${brl(Number(x.preco))}`}),
+    el("div",{className:"mut",textContent:`${x.tel} · ${x.status}`}));
+  if(x.status==="marcado"){
+    const mudar=async status=>{try{await api("status",{id:x.id,status,senha});painel()}catch(e){$("erroP").textContent=e.message}};
+    let certeza=false;
+    const canc=el("button",{className:"danger",textContent:"Cancelar",onclick:()=>{if(certeza)return mudar("cancelado");certeza=true;canc.textContent="Toque de novo para cancelar"}});
+    info.append(el("div",{className:"row"},el("button",{textContent:"Concluir",onclick:()=>mudar("concluido")}),canc,
+      el("a",{href:"https://wa.me/55"+String(x.tel).replace(/\D/g,""),target:"_blank",rel:"noopener",textContent:"WhatsApp"})));
+  }
+  return el("div",{className:"item"+(x.status==="cancelado"?" off":"")},el("time",{textContent:x.hora}),info);
+}
+function aba(p){ $("painel").hidden=!p; $("cliente").hidden=p; $("tabP").setAttribute("aria-selected",p); $("tabC").setAttribute("aria-selected",!p); p?painel():carregar(); }
+$("tabC").onclick=()=>aba(false); $("tabP").onclick=()=>aba(true);
+$("pData").onchange=painel; $("atualizar").onclick=painel;
+$("login").onsubmit=e=>{e.preventDefault();senha=$("senha").value;$("senha").value="";painel()};
+
+$("nome").textContent=CFG.nome;
+$("sub").textContent=CFG.endereco+(demo?" · Demonstração: os dados ficam só neste navegador":"");
+const hoje=new Date();
+for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);const t=toMin(expediente(iso(d))[1])-30;if(!CFG.diasFechados.includes(d.getDay())&&(i||hoje.getHours()*60+hoje.getMinutes()<t)){sel.data=iso(d);break}}
+$("pData").value=sel.data;
+aba(false);
+</script>
