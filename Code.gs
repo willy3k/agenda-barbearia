@@ -40,7 +40,8 @@ function todos() {
 }
 function exigirSenha(senha) {
   const certa = PropertiesService.getScriptProperties().getProperty("SENHA");
-  if (!certa || senha !== certa) { Utilities.sleep(1500); throw new Error("Senha incorreta."); }
+  if (!certa) throw new Error("Senha do painel não configurada. Defina SENHA nas propriedades do script deste projeto.");
+  if (senha !== certa) { Utilities.sleep(1500); throw new Error("Senha incorreta."); }
 }
 
 function rotear(d) {
